@@ -1,0 +1,62 @@
+@model NewsletterPartEditViewModel
+
+<div class="mb-3" asp-validation-class-for="Subject">
+    <label asp-for="Subject" class="form-label">@T["Subject"]</label>
+    <input asp-for="Subject" class="form-control" maxlength="200" />
+    <span asp-validation-for="Subject"></span>
+    <span class="hint">@T["The email subject line."]</span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Preheader" class="form-label">@T["Preview text"]</label>
+    <input asp-for="Preheader" class="form-control" maxlength="200" />
+    <span class="hint">@T["Shown after the subject in most inboxes. Optional."]</span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">@T["Send to lists"]</label>
+    @if (Model.AvailableLists.Count > 0)
+    {
+        foreach (var list in Model.AvailableLists)
+        {
+            var id = Html.IdFor(m => m.ListIds) + "_" + list.Id;
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="@id" name="@Html.NameFor(m => m.ListIds)" value="@list.Id" checked="@Model.ListIds.Contains(list.Id)" />
+                <label class="form-check-label" for="@id">
+                    @list.Name
+                    @if (list.SubscriberCount is { } count)
+                    {
+                        <span class="text-muted">(@DispatchDisplay.Number(count))</span>
+                    }
+                </label>
+            </div>
+        }
+    }
+    else
+    {
+        <input name="@Html.NameFor(m => m.ListIds)" class="form-control" value="@string.Join(",", Model.ListIds)" disabled />
+        @foreach (var id in Model.ListIds)
+        {
+            <input type="hidden" name="@Html.NameFor(m => m.ListIds)" value="@id" />
+        }
+        <span class="hint text-danger">@T["The lists could not be loaded: {0}", Model.ListsError ?? ""]</span>
+    }
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">
+            @T["Delivery"]
+            <span class="badge @DispatchDisplay.BadgeClass(Model.Dispatch?.Status)">@DispatchDisplay.Label(Model.Dispatch?.Status)</span>
+        </h6>
+        @if (Model.ContentItemId is null)
+        {
+            <p class="card-text text-muted mb-0">@T["Save the newsletter to send tests and approve it."]</p>
+        }
+        else
+        {
+            <p class="card-text text-muted">@T["Sending happens on the review page: test sends, approval, scheduling and stats. Only the published version is sent."]</p>
+            <a class="btn btn-sm btn-primary" href="@Url.Action("Review", "Admin", new { area = "AltiBiz.OrchardCore.Newsletter", contentItemId = Model.ContentItemId })">@T["Review & send"]</a>
+        }
+    </div>
+</div>

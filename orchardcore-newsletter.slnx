@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AltiBiz.OrchardCore.Newsletter/AltiBiz.OrchardCore.Newsletter.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/AltiBiz.OrchardCore.Newsletter.Tests/AltiBiz.OrchardCore.Newsletter.Tests.csproj" />
+  </Folder>
+</Solution>

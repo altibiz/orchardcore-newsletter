@@ -1,0 +1,9 @@
+@model NewsletterPartSummaryViewModel
+
+<span class="badge @DispatchDisplay.BadgeClass(Model.Dispatch?.Status)" title="@T["Newsletter delivery"]">@DispatchDisplay.Label(Model.Dispatch?.Status)</span>
+@if (Model.Dispatch is { Status: DispatchStatus.Sending or DispatchStatus.Sent } dispatch)
+{
+    <span class="text-muted small ms-1">
+        @T["{0} sent · {1} opens · {2} clicks", DispatchDisplay.Number(dispatch.Stats.Sent), DispatchDisplay.Number(dispatch.Stats.Opens), DispatchDisplay.Number(dispatch.Stats.Clicks)]
+    </span>
+}

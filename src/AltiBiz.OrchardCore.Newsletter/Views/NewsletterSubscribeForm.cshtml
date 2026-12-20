@@ -1,0 +1,54 @@
+@*
+    Public subscribe form. Use it from a theme:
+      Razor:  <shape type="NewsletterSubscribeForm" prop-list-id="3" prop-source="Petition: Clean rivers" />
+      Liquid: {% shape "NewsletterSubscribeForm", list_id: 3, source: "Petition: Clean rivers" %}
+    Optional: consent_text, button_text, show_name (true/false). Override the view in the theme to restyle it.
+*@
+@{
+    string? Prop(string name) => (Model as IShape)?.Properties.TryGetValue(name, out var v) == true ? v?.ToString() : null;
+
+    var listId = Prop("ListId");
+    var source = Prop("Source");
+    var consentText = Prop("ConsentText") ?? T["I want to receive the newsletter by email. I can unsubscribe at any time."].Value;
+    var buttonText = Prop("ButtonText") ?? T["Subscribe"].Value;
+    var showName = !string.Equals(Prop("ShowName"), "false", StringComparison.OrdinalIgnoreCase);
+    var result = Context.Request.Query["newsletter"].ToString();
+    var formId = "newsletter-" + listId;
+}
+
+<form class="newsletter-subscribe" method="post" action="@Url.Content("~/newsletter/subscribe")" id="@formId">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ListId" value="@listId" />
+    <input type="hidden" name="Source" value="@source" />
+    <input type="hidden" name="ConsentText" value="@consentText" />
+    <input type="hidden" name="ReturnUrl" value="@(Context.Request.PathBase + Context.Request.Path)#@formId" />
+    <div style="position:absolute;left:-10000px;" aria-hidden="true">
+        <input type="text" name="Website" tabindex="-1" autocomplete="off" />
+    </div>
+
+    @if (result == "ok")
+    {
+        <div class="alert alert-success">@T["Thank you for subscribing! If you receive a confirmation email, please confirm your address."]</div>
+    }
+    else if (result is "invalid" or "error")
+    {
+        <div class="alert alert-danger">@T["The subscription did not work. Check your email address and the consent box, then try again."]</div>
+    }
+
+    @if (showName)
+    {
+        <div class="mb-2">
+            <label class="form-label" for="@formId-name">@T["Name"]</label>
+            <input class="form-control" id="@formId-name" name="Name" autocomplete="name" maxlength="200" />
+        </div>
+    }
+    <div class="mb-2">
+        <label class="form-label" for="@formId-email">@T["Email"]</label>
+        <input class="form-control" id="@formId-email" name="Email" type="email" autocomplete="email" required maxlength="254" />
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" id="@formId-consent" name="Consent" type="checkbox" value="true" required />
+        <label class="form-check-label" for="@formId-consent">@consentText</label>
+    </div>
+    <button type="submit" class="btn btn-primary">@buttonText</button>
+</form>

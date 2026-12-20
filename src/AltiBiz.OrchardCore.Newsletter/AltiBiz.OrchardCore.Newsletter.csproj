@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Public API docs are not required on every member. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Vulnerability warnings for packages Orchard Core brings in transitively; not ours to pin. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1902;NU1903</WarningsNotAsErrors>
+
+    <PackageId>AltiBiz.OrchardCore.Newsletter</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>AltiBiz</Authors>
+    <Description>Newsletters as Orchard Core content items, sent through listmonk or Brevo: test sends, human approval, scheduling, campaign stats in the admin and a subscribe endpoint with consent records.</Description>
+    <PackageTags>orchardcore;orchard;newsletter;email;listmonk;brevo</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/altibiz/orchardcore-newsletter</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/altibiz/orchardcore-newsletter</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="OrchardCore.Module.Targets" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Admin.Abstractions" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.ContentManagement" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.ContentManagement.Display" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.ContentTypes.Abstractions" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Data" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.DisplayManagement" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Html" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Liquid.Abstractions" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Navigation.Core" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Settings.Core" Version="[3.0.1, 4.0)" />
+    <!-- .NET 10 ships System.Linq.AsyncEnumerable; compile against it, keep System.Linq.Async (from OrchardCore) at runtime only. -->
+    <PackageReference Include="System.Linq.Async" Version="6.0.1" ExcludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="AltiBiz.OrchardCore.Newsletter.Tests" />
+  </ItemGroup>
+
+</Project>

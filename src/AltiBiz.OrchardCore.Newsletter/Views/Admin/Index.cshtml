@@ -1,0 +1,66 @@
+@model DashboardViewModel
+
+<zone Name="Title"><h1>@RenderTitleSegments(T["Newsletters"])</h1></zone>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted">@T["Service: {0}", Model.ProviderName ?? T["not configured"].Value]</span>
+    <div>
+        <a class="btn btn-secondary btn-sm" href="@Url.Action("List", "Admin", new { area = "OrchardCore.Contents", contentTypeId = "Newsletter" })">@T["All newsletters"]</a>
+        <form asp-action="RefreshStats" method="post" class="d-inline">
+            <button type="submit" class="btn btn-primary btn-sm">@T["Refresh stats"]</button>
+        </form>
+    </div>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="alert alert-info">@T["No newsletter was tested or sent yet. Create one under All newsletters, then use Review & send."]</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>@T["Newsletter"]</th>
+                    <th>@T["Status"]</th>
+                    <th>@T["Sent / scheduled"]</th>
+                    <th class="text-end">@T["Recipients"]</th>
+                    <th class="text-end">@T["Opens"]</th>
+                    <th class="text-end">@T["Clicks"]</th>
+                    <th class="text-end">@T["Bounces"]</th>
+                    <th class="text-end">@T["Unsubscribes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var d = row.Dispatch;
+                    <tr>
+                        <td>
+                            <a asp-action="Review" asp-route-contentItemId="@d.ContentItemId">@row.Title</a>
+                            @if (d.Subject is not null && d.Subject != row.Title)
+                            {
+                                <div class="small text-muted">@d.Subject</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @DispatchDisplay.BadgeClass(d.Status)">@DispatchDisplay.Label(d.Status)</span>
+                            @if (d.LastError is not null && d.Status == DispatchStatus.Failed)
+                            {
+                                <div class="small text-danger">@d.LastError</div>
+                            }
+                        </td>
+                        <td>@((row.StartedLocal ?? row.ScheduledLocal)?.ToString("g"))</td>
+                        <td class="text-end">@DispatchDisplay.Number(d.Stats.Recipients ?? d.Stats.Sent)</td>
+                        <td class="text-end">@DispatchDisplay.Number(d.Stats.Opens) <span class="small text-muted">@DispatchDisplay.Rate(d.Stats.Opens, d.Stats)</span></td>
+                        <td class="text-end">@DispatchDisplay.Number(d.Stats.Clicks) <span class="small text-muted">@DispatchDisplay.Rate(d.Stats.Clicks, d.Stats)</span></td>
+                        <td class="text-end">@DispatchDisplay.Number(d.Stats.Bounces) <span class="small text-muted">@DispatchDisplay.Rate(d.Stats.Bounces, d.Stats)</span></td>
+                        <td class="text-end">@DispatchDisplay.Number(d.Stats.Unsubscribes)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">@T["Stats refresh every 15 minutes for 30 days after sending. Rates are against delivered messages."]</p>
+}

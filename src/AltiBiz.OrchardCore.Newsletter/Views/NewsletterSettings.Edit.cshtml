@@ -1,0 +1,89 @@
+@model NewsletterSettingsViewModel
+
+<h3>@T["Provider"]</h3>
+
+<div class="mb-3">
+    <label asp-for="Provider" class="form-label">@T["Newsletter service"]</label>
+    <select asp-for="Provider" class="form-select">
+        <option value="">@T["Not configured"]</option>
+        <option value="@NewsletterSettings.Listmonk">listmonk</option>
+        <option value="@NewsletterSettings.Brevo">Brevo</option>
+    </select>
+    <span class="hint">@T["Changing the service does not move subscribers or campaigns; newsletters approved on the old one must be approved again."]</span>
+</div>
+
+<div class="row">
+    <div class="mb-3 col-md-6">
+        <label asp-for="FromName" class="form-label">@T["Sender name"]</label>
+        <input asp-for="FromName" class="form-control" />
+    </div>
+    <div class="mb-3 col-md-6">
+        <label asp-for="FromEmail" class="form-label">@T["Sender address"]</label>
+        <input asp-for="FromEmail" type="email" class="form-control" />
+        <span class="hint">@T["Must be on a domain verified with the service (SPF, DKIM, DMARC)."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="TestRecipients" class="form-label">@T["Default test recipients"]</label>
+    <input asp-for="TestRecipients" class="form-control" />
+    <span class="hint">@T["Comma separated. With listmonk, test addresses must exist as subscribers."]</span>
+</div>
+
+<div class="mb-3" asp-validation-class-for="PublicListIds">
+    <label asp-for="PublicListIds" class="form-label">@T["Public list ids"]</label>
+    <input asp-for="PublicListIds" class="form-control" />
+    <span asp-validation-for="PublicListIds"></span>
+    <span class="hint">@T["Lists the public subscribe form may add people to, comma separated. Empty: the form is off."]</span>
+</div>
+
+<fieldset class="mb-3" id="newsletter-listmonk">
+    <h4>listmonk</h4>
+    <div class="mb-3" asp-validation-class-for="ListmonkUrl">
+        <label asp-for="ListmonkUrl" class="form-label">@T["URL"]</label>
+        <input asp-for="ListmonkUrl" class="form-control" placeholder="https://news.example.com" />
+        <span asp-validation-for="ListmonkUrl"></span>
+    </div>
+    <div class="row">
+        <div class="mb-3 col-md-6">
+            <label asp-for="ListmonkUsername" class="form-label">@T["API user"]</label>
+            <input asp-for="ListmonkUsername" class="form-control" autocomplete="off" />
+            <span class="hint">@T["Create one under Admin → Users with the API user type."]</span>
+        </div>
+        <div class="mb-3 col-md-6">
+            <label asp-for="ListmonkToken" class="form-label">@T["API token"]</label>
+            <input asp-for="ListmonkToken" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasListmonkToken ? T["(stored, leave empty to keep)"].Value : "")" />
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ListmonkTemplateId" class="form-label">@T["Campaign template id"]</label>
+        <input asp-for="ListmonkTemplateId" type="number" class="form-control" />
+        <span class="hint">@T["The layout is rendered here, so create a listmonk campaign template that only contains {0} and enter its id.", "{{ template \"content\" . }}"]</span>
+    </div>
+</fieldset>
+
+<fieldset class="mb-3" id="newsletter-brevo">
+    <h4>Brevo</h4>
+    <div class="mb-3">
+        <label asp-for="BrevoApiKey" class="form-label">@T["API key"]</label>
+        <input asp-for="BrevoApiKey" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasBrevoApiKey ? T["(stored, leave empty to keep)"].Value : "")" />
+    </div>
+    <div class="row">
+        <div class="mb-3 col-md-6">
+            <label asp-for="BrevoDoubleOptInTemplateId" class="form-label">@T["Double opt-in template id"]</label>
+            <input asp-for="BrevoDoubleOptInTemplateId" type="number" class="form-control" />
+            <span class="hint">@T["When set, public subscriptions must be confirmed by email."]</span>
+        </div>
+        <div class="mb-3 col-md-6">
+            <label asp-for="BrevoDoubleOptInRedirectUrl" class="form-label">@T["Redirect after confirmation"]</label>
+            <input asp-for="BrevoDoubleOptInRedirectUrl" class="form-control" />
+        </div>
+    </div>
+</fieldset>
+
+<h3>@T["Email layout"]</h3>
+<div class="mb-3">
+    <label asp-for="LayoutTemplate" class="form-label">@T["Layout (Liquid)"]</label>
+    <textarea asp-for="LayoutTemplate" rows="14" class="form-control font-monospace" placeholder="@Model.DefaultLayout"></textarea>
+    <span class="hint">@T["Empty uses the built-in layout shown as placeholder. Variables: {0}. Keep the unsubscribe link.", "subject, preheader, body | raw, unsubscribe_url | raw, site_name, Model (the content item)"]</span>
+</div>

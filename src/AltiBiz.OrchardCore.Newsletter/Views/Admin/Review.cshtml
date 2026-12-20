@@ -1,0 +1,156 @@
+@model ReviewViewModel
+@{
+    var d = Model.Dispatch;
+    var editUrl = Url.Action("Edit", "Admin", new { area = "OrchardCore.Contents", contentItemId = Model.ContentItemId, returnUrl = Context.Request.Path.Value });
+    var locked = d is { Status: DispatchStatus.Sending or DispatchStatus.Sent };
+}
+
+<zone Name="Title"><h1>@RenderTitleSegments(T["Review: {0}", Model.Title])</h1></zone>
+
+<div class="mb-3">
+    <a class="btn btn-secondary btn-sm" href="@editUrl">@T["Edit newsletter"]</a>
+    <a class="btn btn-secondary btn-sm" asp-action="Index">@T["Dashboard"]</a>
+    <span class="badge @DispatchDisplay.BadgeClass(d?.Status) ms-2">@DispatchDisplay.Label(d?.Status)</span>
+</div>
+
+@if (!Model.IsPublished)
+{
+    <div class="alert alert-warning">@T["The newsletter is not published. Tests use the latest draft; publish it before approving, because only the published version is sent."]</div>
+}
+else if (Model.HasUnpublishedChanges && !locked)
+{
+    <div class="alert alert-warning">@T["There is a newer draft. The preview and the send use the published version; publish the draft first if it should go out."]</div>
+}
+@if (Model.ChangedSinceApproval)
+{
+    <div class="alert alert-warning">@T["The published version changed after approval. The scheduled send still uses the approved content: cancel and approve again to send the new one."]</div>
+}
+@if (d is { Status: DispatchStatus.Failed, LastError: not null })
+{
+    <div class="alert alert-danger">@d.LastError</div>
+}
+
+<div class="row">
+    <div class="col-lg-7 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <strong>@T["Subject:"]</strong> @Model.Subject
+            </div>
+            @if (Model.Html is not null)
+            {
+                <iframe title="@T["Preview"]" srcdoc="@Model.Html" sandbox="" style="width:100%;height:720px;border:0;background:#fff;"></iframe>
+            }
+            else
+            {
+                <div class="card-body text-danger">@T["The preview could not be rendered: {0}", Model.RenderError ?? ""]</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">@T["Recipients"]</h5>
+                @if (Model.Lists.Count == 0)
+                {
+                    <p class="text-danger">@T["No lists chosen. Edit the newsletter and pick the lists."]</p>
+                }
+                else
+                {
+                    <ul class="mb-1">
+                        @foreach (var list in Model.Lists)
+                        {
+                            <li>@list.Name <span class="text-muted">(@DispatchDisplay.Number(list.SubscriberCount))</span></li>
+                        }
+                    </ul>
+                    <p class="small text-muted mb-0">@T["Up to {0} subscribers via {1}. People on several lists get it once.", DispatchDisplay.Number(Model.RecipientEstimate), Model.ProviderName ?? ""]</p>
+                }
+            </div>
+        </div>
+
+        @if (!locked)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">@T["1. Send a test"]</h5>
+                    <form asp-action="SendTest" asp-route-contentItemId="@Model.ContentItemId" method="post">
+                        <div class="input-group">
+                            <input name="emails" class="form-control" value="@Model.TestRecipients" placeholder="ime@example.com, ..." />
+                            <button type="submit" class="btn btn-secondary">@T["Send test"]</button>
+                        </div>
+                        <span class="hint">@T["Sends the latest version, draft included. With listmonk, the addresses must exist as subscribers."]</span>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mb-3 border-primary">
+                <div class="card-body">
+                    <h5 class="card-title">@T["2. Approve and send"]</h5>
+                    @if (!Model.CanSend)
+                    {
+                        <p class="text-muted mb-0">@T["You may send tests, but approving needs the Approve and send newsletters permission."]</p>
+                    }
+                    else if (d is { Status: DispatchStatus.Scheduled })
+                    {
+                        <p>@T["Scheduled for {0}, approved by {1}.", Model.ScheduledLocal?.ToString("g") ?? "", d.ApprovedBy ?? ""]</p>
+                        <form asp-action="Cancel" asp-route-contentItemId="@Model.ContentItemId" method="post">
+                            <button type="submit" class="btn btn-warning">@T["Cancel schedule"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="Approve" asp-route-contentItemId="@Model.ContentItemId" method="post">
+                            <div class="mb-3">
+                                <label class="form-label" for="sendAt">@T["Send at (site time zone)"]</label>
+                                <input type="datetime-local" id="sendAt" name="sendAt" class="form-control" />
+                                <span class="hint">@T["Leave empty to send now."]</span>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="confirm" name="confirm" value="true" />
+                                <label class="form-check-label" for="confirm">@T["I checked the test email and want to send the published version to up to {0} subscribers.", DispatchDisplay.Number(Model.RecipientEstimate)]</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary" disabled="@(!Model.IsPublished || Model.Lists.Count == 0)">@T["Approve"]</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (d is { Status: DispatchStatus.Sending or DispatchStatus.Sent })
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">@T["Stats"]</h5>
+                    <table class="table table-sm mb-2">
+                        <tr><th>@T["Sent"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Sent) / @DispatchDisplay.Number(d.Stats.Recipients)</td><td></td></tr>
+                        <tr><th>@T["Delivered"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Delivered)</td><td></td></tr>
+                        <tr><th>@T["Opens"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Opens)</td><td class="text-muted">@DispatchDisplay.Rate(d.Stats.Opens, d.Stats)</td></tr>
+                        <tr><th>@T["Clicks"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Clicks)</td><td class="text-muted">@DispatchDisplay.Rate(d.Stats.Clicks, d.Stats)</td></tr>
+                        <tr><th>@T["Bounces"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Bounces)</td><td class="text-muted">@DispatchDisplay.Rate(d.Stats.Bounces, d.Stats)</td></tr>
+                        <tr><th>@T["Unsubscribes"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Unsubscribes)</td><td></td></tr>
+                        <tr><th>@T["Spam complaints"]</th><td class="text-end">@DispatchDisplay.Number(d.Stats.Complaints)</td><td class="text-muted">@DispatchDisplay.Rate(d.Stats.Complaints, d.Stats)</td></tr>
+                    </table>
+                    <form asp-action="RefreshStats" asp-route-contentItemId="@Model.ContentItemId" method="post">
+                        <button type="submit" class="btn btn-sm btn-secondary">@T["Refresh"]</button>
+                        <span class="small text-muted ms-2">@T["Updated {0}", d.StatsUpdatedUtc?.ToString("u") ?? "–"]</span>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (d is { Log.Count: > 0 })
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">@T["History"]</h5>
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var entry in d.Log.AsEnumerable().Reverse().Take(20))
+                        {
+                            <li><span class="text-muted">@entry.Utc.ToString("u")</span> @entry.Message @if (entry.User is not null) { <span class="text-muted">(@entry.User)</span> }</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+</div>
