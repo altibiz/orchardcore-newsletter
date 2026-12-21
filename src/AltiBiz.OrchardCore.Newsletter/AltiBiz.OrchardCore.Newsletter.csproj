@@ -39,6 +39,10 @@
     <PackageReference Include="OrchardCore.Liquid.Abstractions" Version="[3.0.1, 4.0)" />
     <PackageReference Include="OrchardCore.Navigation.Core" Version="[3.0.1, 4.0)" />
     <PackageReference Include="OrchardCore.Settings.Core" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Contents.Core" Version="[3.0.1, 4.0)" />
+    <PackageReference Include="OrchardCore.Title" Version="[3.0.1, 4.0)" />
+    <!-- The optional MCP feature (Mcp/). -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
     <!-- .NET 10 ships System.Linq.AsyncEnumerable; compile against it, keep System.Linq.Async (from OrchardCore) at runtime only. -->
     <PackageReference Include="System.Linq.Async" Version="6.0.1" ExcludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>

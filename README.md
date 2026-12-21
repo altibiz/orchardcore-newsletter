@@ -55,6 +55,37 @@ permission. Publishing never sends anything.
 If the published version changes after approval, the approved content is still what gets sent.
 The review page warns about this; cancel and approve again to send the new version.
 
+## Writing newsletters with an AI client (MCP)
+
+The **Newsletter MCP tools** feature (`AltiBiz.OrchardCore.Newsletter.Mcp`) adds an MCP endpoint
+(Streamable HTTP, stateless) at `/newsletter/mcp` with four tools:
+
+| Tool | Does |
+|---|---|
+| `list_newsletter_lists` | The service's lists: id, name, subscriber count |
+| `list_newsletters` | Recently changed newsletters and their send status |
+| `get_newsletter` | One newsletter, with its HTML body |
+| `save_newsletter` | Creates or updates a newsletter as a draft; `publish: true` also publishes it |
+
+None of them sends anything; a person approves the send on the **Review & send** page.
+The tools only touch Newsletter content items, and each call checks the caller's permissions
+(`UseNewsletterMcp`, plus the Newsletter type's View/Edit/Publish permissions).
+
+Clients authenticate with an access token from Orchard's OpenID server:
+
+1. Enable **OpenID Authorization Server** (token endpoint, client credentials flow) and
+   **OpenID Token Validation** (this tenant), then this feature.
+2. Create a role, e.g. `NewsletterAuthor`, with `UseNewsletterMcp`, `ListContent_Newsletter`,
+   `View_Newsletter`, `Preview_Newsletter`, `Edit_Newsletter` and, if it may publish, `Publish_Newsletter`.
+   Do not give it `SendNewsletters`.
+3. Under **Security → OpenID Connect → Applications**, add a confidential application with the
+   client credentials flow and that role.
+4. The client gets a token from `/connect/token` (`grant_type=client_credentials`) and sends it
+   as `Authorization: Bearer <token>`.
+
+The feature uses the `ModelContextProtocol.AspNetCore` MCP server in the tenant's container, so
+don't enable another MCP server feature (such as CrestApps' MCP Server) in the same tenant.
+
 ## Email layout
 
 The newsletter body is wrapped in a Liquid layout (Settings → Newsletter → Email layout). If that
