@@ -132,7 +132,8 @@ public sealed class TestSite : IAsyncDisposable
             await Task.Delay(250);
         }
 
-        throw new TimeoutException("The test site did not finish setup.", last);
+        // Include the warnings and errors the site logged, or a failed setup only says "timed out".
+        throw new TimeoutException("The test site did not finish setup. Log:\n" + string.Join("\n", Logs.Messages.TakeLast(20)), last);
     }
 
     public async ValueTask DisposeAsync()
